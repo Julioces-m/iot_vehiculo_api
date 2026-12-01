@@ -17,32 +17,55 @@ class ComandoMovimiento(IntEnum):
     SONIDO = 10
 
 
+
 class VehiculoBase(BaseModel):
-    nombre: str = Field(..., json_schema_extra={"example": "Excavadora IoT"})
-    modelo: str = Field(..., json_schema_extra={"example": "Modelo X"})
+    nombre: str = Field(
+        ...,
+        min_length=1,
+        max_length=80,
+        json_schema_extra={"example": "Excavadora IoT"}
+    )
+    modelo: str = Field(
+        ...,
+        max_length=80,
+        json_schema_extra={"example": "Modelo X"}
+    )
     descripcion: Optional[str] = Field(
         None,
+        max_length=255,
         json_schema_extra={
             "example": "Vehículo de construcción controlado por ESP8266"
-        },
+        }
     )
     microcontrolador: str = Field(
-        ..., json_schema_extra={"example": "ESP8266"}
+        ...,
+        max_length=50,
+        json_schema_extra={"example": "ESP8266"}
     )
 
 
 class VehiculoCreate(VehiculoBase):
-    pass
+    id_empresa: Optional[int] = Field(None, gt=0)
+    id_modelo: Optional[int] = Field(None, gt=0)
+
+
+
+class VehiculoUpdate(VehiculoBase):
+    id_modelo: Optional[int] = Field(None, gt=0)
 
 
 class ComandoBase(BaseModel):
-    nombre: str
+    nombre: str = Field(..., min_length=1, max_length=60)
     codigo: int
-    activo: bool = True
+    descripcion: Optional[str] = Field(None, max_length=255)
 
 
 class ComandoCreate(ComandoBase):
-    id_vehiculo: int
+    id_vehiculo: int = Field(..., gt=0)
+
+
+class ComandoUpdate(ComandoBase):
+    activo: Optional[bool] = None
 
 
 class MovimientoEjecutarRequest(BaseModel):
@@ -68,3 +91,7 @@ class MovimientoDemoCreate(BaseModel):
     orden: int = Field(..., gt=0, json_schema_extra={"example": 1})
     duracion_ms: int = Field(..., gt=0, json_schema_extra={"example": 1000})
     pausa_ms: int = Field(..., ge=0, json_schema_extra={"example": 500})
+
+class DispositivoCreate(BaseModel):
+    id_vehiculo: int = Field(..., gt=0)
+    nombre: str = Field(..., min_length=1, max_length=100)

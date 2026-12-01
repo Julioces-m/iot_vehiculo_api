@@ -11,6 +11,7 @@ from app.routers import (
     auth,
     comandos,
     demos,
+    dispositivos,
     estado,
     historial,
     vehiculos,
@@ -49,6 +50,7 @@ app.include_router(estado.router)
 app.include_router(historial.router)
 app.include_router(demos.router)
 app.include_router(ws.router)
+app.include_router(dispositivos.router)
 
 
 @app.get("/", tags=["General"])

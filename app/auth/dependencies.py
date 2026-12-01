@@ -1,5 +1,4 @@
-
-from datetime import datetime, timezone
+﻿from datetime import datetime, timezone
 
 import jwt
 
@@ -13,25 +12,30 @@ from app.auth.security import decode_access_token
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)
-):
-    """
-    Valida el JWT, comprueba la sesión en MySQL y recupera
-    los roles y permisos vigentes del usuario.
-    """
-
-    unauthorized = HTTPException(
+def _unauthorized_exception():
+    return HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Autenticación requerida o sesión inválida",
+        detail="Autenticacion requerida o sesion invalida",
         headers={"WWW-Authenticate": "Bearer"}
     )
 
-    if credentials is None:
+
+def get_user_from_access_token(token: str) -> dict:
+    """
+    Valida un JWT de acceso, comprueba su sesion en MySQL
+    y recupera los roles y permisos vigentes del usuario.
+
+    Esta funcion puede reutilizarse tanto desde HTTP
+    como desde WebSocket.
+    """
+
+    unauthorized = _unauthorized_exception()
+
+    if not token or not isinstance(token, str):
         raise unauthorized
 
     try:
-        payload = decode_access_token(credentials.credentials)
+        payload = decode_access_token(token)
 
         user_id = int(payload["sub"])
         session_id = int(payload["sid"])
@@ -41,10 +45,12 @@ def get_current_user(
 
     now = datetime.now(timezone.utc).replace(tzinfo=None)
 
+    # Los errores de conexion o consulta de MySQL no se convierten
+    # en errores 401: deben propagarse como errores del servidor.
     with DatabaseManager.get_connection() as conn:
         with conn.cursor() as cursor:
 
-            # 1. Comprobar que la sesión del JWT siga vigente.
+            # 1. Comprobar que la sesion del JWT siga vigente.
             cursor.execute(
                 """
                 SELECT id_sesion
@@ -161,6 +167,19 @@ def get_current_user(
     }
 
 
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)
+):
+    """
+    Dependencia HTTP compatible con las rutas existentes.
+    """
+
+    if credentials is None:
+        raise _unauthorized_exception()
+
+    return get_user_from_access_token(credentials.credentials)
+
+
 def require_permission(permission_code: str):
     """
     Crea una dependencia que exige un permiso.
@@ -190,7 +209,7 @@ def require_permission(permission_code: str):
         if permission_code not in permisos:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="No tienes permiso para realizar esta operación"
+                detail="No tienes permiso para realizar esta operacion"
             )
 
         return current_user

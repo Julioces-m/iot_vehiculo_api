@@ -59,6 +59,24 @@ class StoredProcedureRepository:
             cursor.callproc('sp_actualizar_estado', (id_vehiculo, id_comando, conectado))
             return True
 
+    def sp_actualizar_conexion(self, id_vehiculo: int, conectado: bool) -> bool:
+        """
+        Actualiza exclusivamente el estado de conexión.
+        Conserva el último id_comando registrado.
+        """
+        sql = """
+            INSERT INTO estado_vehiculo
+                (id_vehiculo, id_comando, conectado)
+            VALUES (%s, NULL, %s)
+            ON DUPLICATE KEY UPDATE
+                conectado = VALUES(conectado),
+                fecha_actualizacion = CURRENT_TIMESTAMP
+        """
+
+        with self.conn.cursor() as cursor:
+            cursor.execute(sql, (id_vehiculo, conectado))
+            return True
+
     def sp_obtener_estado(self, id_vehiculo: int) -> Optional[Dict[str, Any]]:
         with self.conn.cursor() as cursor:
             cursor.callproc('sp_obtener_estado', (id_vehiculo,))

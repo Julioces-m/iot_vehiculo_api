@@ -4,3 +4,25 @@ __pycache__/
 .env
 .vscode/
 .DS_Store
+# Configuraciones privadas
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Entornos virtuales
+venv/
+.venv/
+
+# Respaldos y bases de datos
+backups/
+*.sql
+*.dump
+*.bak
+
+# Archivos temporales
+*.log
+*.pyc
+__pycache__/
